@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Find the hidden outage</title>
+<meta name="claude:search" content="An interactive 3D model of a small company network that has a hidden outage. Visitors take devices and cables down, watch traffic reroute, test every single failure and repair the firewall rule. White scale models sit on a bright yellow table. It is also a UI engineering portfolio and internship application by Krish Chopda.">
+<meta name="description" content="A playable network model by Krish Chopda, made for a UI Engineer Intern application.">
+<meta property="og:title" content="This network has a hidden outage. Find it before it happens.">
+<meta property="og:description" content="A playable 3D network model by Krish Chopda.">
+<meta property="og:image" content="https://krishchopda.github.io/hidden-outage/preview.jpg">
+<meta property="og:url" content="https://krishchopda.github.io/hidden-outage/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Archivo;src:url(https://cdn.jsdelivr.net/npm/@fontsource-variable/archivo@5.3.1/files/archivo-latin-standard-normal.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+:root{color-scheme:light;--y:#ffd21f;--ink:#17150f;--soft:#4b4636;--blue:#1238e8;--red:#c81e12;--line:#dcd8cc;--out:cubic-bezier(.23,1,.32,1)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.55 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+::selection{background:var(--blue);color:#fff}
+h1,h2{font-weight:800;font-stretch:118%;line-height:1.04;letter-spacing:-.025em;text-wrap:balance;margin:0}
+h2{font-size:clamp(32px,4.4vw,56px)}h3{font-size:22px;line-height:1.2;font-weight:750;font-stretch:108%;margin:0}
+p{margin:0;text-wrap:pretty}a{color:inherit;text-underline-offset:.2em;text-decoration-thickness:1.5px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+img{max-width:100%;height:auto;display:block}
+.band{padding:clamp(64px,9vw,128px) max(5vw,16px)}.in{max-width:1240px;margin:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 18px;border:0;border-radius:6px;background:var(--ink);color:#fff;font-weight:650;text-decoration:none;transition:transform 160ms var(--out),background-color 160ms ease}
+.btn:active{transform:scale(.97)}.btn.alt{background:#fff;color:var(--ink);border:1.5px solid var(--ink)}
+@media(hover:hover){.btn:hover{background:var(--blue);color:#fff}}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#top{background:var(--y);padding:0 max(3vw,16px) 24px;min-height:100svh;display:grid;grid-template-rows:auto 1fr}
+nav{display:flex;gap:4px 24px;align-items:center;min-height:64px;flex-wrap:wrap}
+nav b{font-stretch:112%;font-weight:750;margin-right:auto}nav a{font-weight:600;text-decoration:none;padding:10px 0}nav a:hover{text-decoration:underline}
+.play{display:grid;grid-template-columns:minmax(0,1fr) 384px;gap:24px}
+.left{display:grid;grid-template-rows:auto minmax(380px,1fr) auto;height:max(700px,calc(100svh - 88px));position:sticky;top:0;align-self:start}
+h1{font-size:clamp(34px,4.7vw,68px);max-width:14em}
+.left>p{max-width:60ch;margin-top:14px;font-size:17px}
+#stage{position:relative;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+#stage.drag{cursor:grabbing}#stage.hit{cursor:pointer}
+#stage canvas,#flat{position:absolute;inset:0;width:100%;height:100%}
+.tag{position:absolute;left:0;top:0;border:0;background:#fff;border-radius:4px;padding:2px 7px;font-size:13px;line-height:1.35;font-weight:650;white-space:nowrap;box-shadow:0 2px 5px #6b52004d;will-change:transform}
+.tag::after{content:"";position:absolute;inset:-9px -4px}
+.tag:hover{background:var(--ink);color:#fff}.tag.down{background:var(--red);color:#fff;text-decoration:line-through}
+.note{font-size:14px;color:#4d3f00}
+#panel{background:#fff;border-radius:10px;padding:20px;align-self:start;display:grid;gap:18px;box-shadow:0 14px 30px -12px #6b520066}
+#panel h2{font-size:19px;letter-spacing:-.01em;line-height:1.2}
+#checks{list-style:none;margin:8px -8px 0;padding:0}
+#checks button{display:grid;grid-template-columns:22px 1fr;gap:10px;width:100%;text-align:left;border:0;background:none;padding:8px;border-radius:6px;min-height:44px;align-items:center;line-height:1.3;font-weight:600}
+#checks button:hover{background:#f4f2ea}#checks button[aria-pressed=true]{background:#e9edff}
+#checks svg{width:22px;height:22px}#checks .bad{color:var(--red)}
+#why{min-height:4.6em;font-size:15px;line-height:1.45;margin-top:8px}
+#chg{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#chg button{border:1.5px solid var(--ink);background:#fff;border-radius:6px;min-height:36px;padding:4px 10px;font-size:14px;font-weight:600}#chg button:hover{background:var(--ink);color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row .btn{flex:1 1 auto}
+.btn:disabled{opacity:.4;cursor:default;background:#fff;color:var(--ink)}
+#rules{width:100%;border-collapse:collapse;font-size:15px;margin-top:4px}#rules th{text-align:left;font-weight:600;padding:2px 0}#rules thead th{font-size:14px}#rules td,#rules thead th+th{text-align:right;width:62px;padding:2px 0}
+.sw{width:44px;height:44px;border:0;background:none;padding:0;position:relative}
+.sw::before{content:"";position:absolute;inset:11px 2px;border-radius:11px;background:#8b8677;transition:background-color 160ms ease}
+.sw::after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:14px;left:5px;transition:transform 180ms var(--out)}
+.sw[aria-checked=true]::before{background:var(--blue)}.sw[aria-checked=true]::after{transform:translateX(18px)}
+#res{font-size:15px;line-height:1.45}#res strong{font-size:19px;font-stretch:108%}
+#res .row{margin-top:8px;gap:6px}#res .row button{border:0;background:#fde6e3;color:#8f1108;border-radius:5px;min-height:32px;padding:3px 9px;font-size:14px;font-weight:600}#res .row button:hover{background:var(--red);color:#fff}
+summary{cursor:pointer;font-weight:650;min-height:32px}details .row button{border:1px solid var(--line);background:#fff;border-radius:5px;min-height:36px;font-size:14px;padding:4px 9px}details .row button[aria-pressed=true]{background:var(--red);color:#fff}
+@media(max-width:1000px){.play{grid-template-columns:minmax(0,1fr)}.left{grid-template-rows:auto min(54svh,460px) auto;height:auto;position:static}#panel{width:100%}#stage{margin-inline:-8px}}
+@media(max-width:600px){nav a:not(:last-child){display:none}.left{grid-template-rows:auto 340px auto}.tag.mid:not(.down){opacity:0;pointer-events:none}}
+</style>
+<header id="top">
+  <nav aria-label="Main"><b>Krish Chopda</b><a href="#ride">Ride a packet</a><a href="#why-ui">Decisions</a><a href="#work">Work</a><a href="#contact">Contact</a></nav>
+  <div class="play">
+    <div class="left">
+      <div><h1>This network has a hidden outage. Find it before it happens.</h1>
+      <p style="max-width:60ch;margin-top:14px;font-size:17px">Every check passes today. Click a device or a cable to take it down and see what would break. I built this for my UI Engineer Intern application to Forward Networks.</p></div>
+      <div id="stage" aria-label="3D model of the network. Drag to turn it."></div>
+      <p class="note">Independent concept, not affiliated with Forward Networks. The network is made up. Drag to turn the model.</p>
+    </div>
+    <section id="panel" aria-label="Network checks">
+      <div><h2 id="sum">5 of 5 checks pass</h2><ul id="checks"></ul><p id="why" aria-live="polite"></p></div>
+      <div><h2>What if you changed this?</h2><div id="chg"></div></div>
+      <div class="row"><button class="btn alt" id="undo">Undo</button><button class="btn alt" id="reset">Reset</button></div>
+      <div><button class="btn" id="sweep" style="width:100%">Test every single failure</button><div id="res" aria-live="polite" style="margin-top:10px"></div></div>
+      <table id="rules"><thead><tr><th scope="col">Firewall allows</th><th scope="col">fw-1</th><th scope="col">fw-2</th></tr></thead><tbody></tbody></table>
+      <details><summary>All cables as a list</summary><div class="row" id="cables" style="margin-top:8px"></div></details>
+    </section>
+  </div>
+</header>
+
+<style>
+#ride{position:relative;background:var(--y);transition:background-color 500ms ease}
+#ride.lost{background:#f0412f}
+#view{position:sticky;top:0;height:100svh;overflow:hidden}#view canvas{position:absolute;inset:0;width:100%;height:100%}
+#steps{position:relative;margin-top:-100svh;padding:0 max(5vw,16px);pointer-events:none}
+.step{min-height:100svh;display:flex;align-items:center}
+.step>div{background:#fff;border-radius:10px;padding:26px;width:min(400px,100%);pointer-events:auto;box-shadow:0 18px 36px -14px #0000004d}
+.step h2{font-size:clamp(32px,3.4vw,46px)}.step h3{font-size:26px}.step p{margin-top:10px;font-size:17px}
+@media(max-width:800px){.step{align-items:flex-end;padding-bottom:28px}.step>div{padding:18px}.step p{font-size:16px}.step h3{font-size:22px}}
+</style>
+<section id="ride" aria-label="Follow a packet">
+  <div id="view" aria-hidden="true"></div>
+  <div id="steps">
+    <div class="step"><div><h2>Now ride along with one packet</h2><p>It leaves a branch office and needs to reach the payments app. Scroll to follow it.</p></div></div>
+    <div class="step"><div><h3>branch-rtr picks a road</h3><p>Two WAN routers lead out. The cable to wan-1 has a cost of 1 and the cable to wan-2 has a cost of 2, so wan-1 wins.</p></div></div>
+    <div class="step"><div><h3>core-1 passes it on</h3><p>The core knows how to get there. It doesn’t know, or check, whether the packet will be allowed in.</p></div></div>
+    <div class="step"><div><h3>fw-1 checks its rules</h3><p>“Branch to payments” is on the list. The packet goes through.</p></div></div>
+    <div class="step"><div><h3>Delivered</h3><p>Every dashboard is green, and this is where most people stop looking.</p></div></div>
+    <div class="step"><div><h3>Now lose wan-1</h3><p>Routing does its job. The packet turns onto the backup road through wan-2 and core-2 without anyone lifting a finger.</p></div></div>
+    <div class="step"><div><h3>fw-2 never got the rule</h3><p>The backup path exists, but the packet is dropped at the door. That’s the hidden outage. One missing line, and nobody would know until the day wan-1 fails.</p><p><a class="btn" href="#top" id="fix">Add the rule and test again</a></p></div></div>
+  </div>
+</section>
+
+<style>
+#why-ui{background:var(--blue);color:#fff}#why-ui :focus-visible{outline-color:#fff}
+#why-ui .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px 72px}
+#why-ui .in>div>p{margin-top:20px;font-size:18px;max-width:42ch}
+dl{margin:0}dt{font-size:22px;line-height:1.25;font-weight:750;font-stretch:108%}dd{margin:6px 0 30px;max-width:62ch;color:#e6eaff}dd:last-child{margin-bottom:0}
+@media(max-width:900px){#why-ui .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="why-ui" class="band"><div class="in">
+  <div><h2>A path that exists can still be a path that fails</h2><p>That gap is hard to see in a table of rules. I wanted an interface where you could feel it in under a minute.</p></div>
+  <dl>
+    <dt>The picture is driven by a real model</dt><dd>Nothing here is a scripted animation. Shortest-path routing runs first, then firewall rules are checked hop by hop. The cables, packets and check list all read from that one result.</dd>
+    <dt>You propose a change before you make it</dt><dd>Taking a device down adds it to a list you can undo. The page answers “what would happen?”, which is the question worth asking before touching a live network.</dd>
+    <dt>Every failure names its cause</dt><dd>A red mark alone isn’t useful. Each failed check says which device stopped the traffic and why, and failures always carry a symbol and words as well as colour.</dd>
+    <dt>3D is optional</dt><dd>Every device, cable and rule is also a normal button, so the whole thing works from a keyboard. If 3D isn’t available, a flat map takes over, and reduced-motion settings are respected.</dd>
+    <dt>It only draws when you’re looking</dt><dd>Both 3D views share one renderer, which stops when they scroll off screen. <span id="ms">The full failure test runs in your browser.</span></dd>
+  </dl>
+</div></section>
+
+<style>
+#work h2{max-width:16em}
+.job{display:grid;gap:20px 48px;align-items:center;margin-top:64px}
+.a{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}.b{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+.job h3{font-size:32px;letter-spacing:-.015em}.job p{margin-top:12px;max-width:54ch;font-size:17px}.job .by{color:var(--soft);font-size:16px;margin-top:4px}
+.job img{border-radius:8px;width:100%}.pair{background:var(--y);border-radius:8px;padding:36px 24px 0;overflow:hidden}.pair img{max-width:540px;margin:auto;border-radius:12px 12px 0 0;max-height:420px;object-fit:cover;object-position:top}
+.more{margin-top:72px;padding-top:28px;border-top:2px solid var(--ink);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 48px}.more p{margin-top:8px;max-width:58ch}
+@media(max-width:800px){.a,.b,.more{grid-template-columns:minmax(0,1fr)}.b img{order:-1}.b .pair{order:-1}}
+</style>
+<section id="work" class="band"><div class="in">
+  <h2>Other things I’ve built and shipped</h2>
+  <article class="job a"><img src="resqops.jpg" alt="ResQOps screen recommending an ambulance and hospital for an accident, with the reasoning and a confirm button" width="1100" height="588">
+    <div><h3>ResQOps</h3><p class="by">Founder and lead software engineer, 2026</p><p>An emergency dispatch platform covering 25 FDNY EMS stations and 9 NYC hospitals. The React screen shows one recommendation, the reasoning behind it and one button, because a dispatcher has seconds. FastAPI and PostgreSQL sit behind it.</p><p><a href="https://github.com/krishchopda/RESQOPS-FRONTEND">See the front-end code</a></p></div></article>
+  <article class="job b"><div><h3>PollPing</h3><p class="by">Chrome extension and website, 2026</p><p>Students miss class polls because the tab is buried. PollPing watches it and alerts them once, with a sound, a pop-up and a phone buzz. Getting “once” right took more care than the alert itself. My NYU classmates use it.</p><p><a href="https://krishchopda.github.io/pollping/">Visit the site</a></p></div>
+    <img src="pollping.jpg" alt="PollPing showing a poll alert over lecture notes and on a phone" width="1000" height="563" loading="lazy"></article>
+  <article class="job a"><div class="pair"><img src="sentinel.jpg" alt="Two Sentinel phone screens: an order book, and a risk screen explaining why trading is paused" loading="lazy"></div>
+    <div><h3>Sentinel</h3><p class="by">Trading simulator and mobile app, 2026</p><p>A React Native app on top of a C++ engine that handles about 12.5 million orders a second. When it pauses your trading, it tells you exactly which behaviour triggered the pause. I checked the engine against a simpler version 161,000 times.</p><p><a href="https://github.com/krishchopda/sentinel">See the code</a></p></div></article>
+  <div class="more"><div><h3>10th of about 800 at the Databricks buildathon</h3><p>A pipeline that turns 20 million messy events into exact tables, checked against an independent reference.</p></div><div><h3>Factory floor, Parc Robotics</h3><p>As an automation intern I traced faults across mechanical, electrical and software systems, and cut commissioning time by 4 days.</p></div></div>
+</div></section>
+
+<style>
+#contact{background:var(--y)}#contact .in{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:32px 72px;align-items:end}
+#contact p{font-size:18px;max-width:52ch;margin-top:18px}#contact .row{margin-top:26px}#contact .row .btn{flex:0 0 auto}
+footer{background:var(--y);padding:0 max(5vw,16px) 32px;font-size:14px;color:#4d3f00}footer .in{border-top:2px solid var(--ink);padding-top:16px}
+@media(max-width:800px){#contact .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="contact" class="band"><div class="in">
+  <div><h2>I’d love to build interfaces like this with your team</h2>
+  <p>I’m Krish, a computer science junior at NYU Tandon and a rising senior in summer 2027. I write JavaScript, TypeScript, HTML and CSS, and I’m happy to relocate to Santa Clara for the internship.</p>
+  <div class="row"><button class="btn" id="copy">Copy my email</button><a class="btn alt" href="https://www.linkedin.com/in/krishchopda/">LinkedIn</a><a class="btn alt" href="https://github.com/krishchopda">GitHub</a></div>
+  <p style="user-select:all;font-weight:650">krishchopda@gmail.com</p></div>
+  <p>Away from the keyboard I play chess. I’m internationally rated and finished 3rd in India’s Under-15 nationals, which is probably why I enjoy asking “what happens if I take this piece away?”</p>
+</div></section>
+<footer><div class="in">Independent concept by Krish Chopda. Not made, endorsed or reviewed by Forward Networks. Device names, rules and results describe a fictional network.</div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s), still=matchMedia('(prefers-reduced-motion:reduce)');
+/* ---------- the network ---------- */
+const N={ // x, z, kind, name, end point?
+ branch:[-10,2,'office','Branch office',1],guest:[-10,-2.4,'phone','Guest Wi-Fi',1],edge:[-7.1,0,'router','branch-rtr'],
+ wan1:[-3.9,2.1,'router','wan-1'],wan2:[-3.9,-2.1,'router','wan-2'],core1:[-.5,2.1,'switch','core-1'],core2:[-.5,-2.1,'switch','core-2'],
+ hq:[-4.2,-6,'tower','Headquarters',1],fw1:[2.8,2.1,'wall','fw-1'],fw2:[2.8,-2.1,'wall','fw-2'],leaf1:[5.9,2.1,'switch','leaf-1'],leaf2:[5.9,-2.1,'switch','leaf-2'],
+ app:[9.2,2.1,'server','Payments app',1],db:[9.2,-2.1,'disk','Customer database',1],cgw:[2,-6,'router','cloud-gw'],cloud:[6,-6.6,'cloud','Cloud analytics',1]};
+const L=[['branch','edge',1],['guest','edge',1],['edge','wan1',1],['edge','wan2',2],['wan1','core1',1],['wan2','core2',1],['core1','core2',3],['hq','core1',1],['hq','core2',2],
+ ['core1','fw1',1],['core2','fw2',1],['fw1','leaf1',1],['fw2','leaf2',1],['leaf1','leaf2',3],['leaf1','app',1],['leaf2','app',1],['leaf1','db',1],['leaf2','db',1],['core2','cgw',1],['cgw','cloud',1]].map(([a,b,c])=>({id:a+'~'+b,a,b,c}));
+const link=(a,b)=>L.find(l=>l.a===a&&l.b===b||l.a===b&&l.b===a);
+const FLOWS=[['branch>app','Branch to payments'],['hq>db','Headquarters to database'],['guest>db','Guest Wi-Fi to database']];
+const CHECKS=[['branch','app',1,'Branch can reach the payments app'],['hq','db',1,'Headquarters can reach the database'],['guest','db',0,'Guest Wi-Fi can’t reach the database'],['app','db',1,'Payments app can reach the database'],['hq','cloud',1,'Headquarters can reach cloud analytics']];
+const start=()=>({down:[],rules:{fw1:{'branch>app':1,'hq>db':1,'guest>db':0},fw2:{'branch>app':0,'hq>db':1,'guest>db':0}}});
+const nm=id=>id.includes('~')?id.split('~').map(i=>N[i][3]).join(' to '):N[id][3];
+
+function route(s,from,to){ // Dijkstra over whatever is still up
+  const off=new Set(s.down),d={},prev={},todo=new Set(Object.keys(N).filter(n=>!off.has(n)));d[from]=0;
+  while(todo.size){let u=null;for(const n of todo)if(n in d&&(u===null||d[n]<d[u]))u=n;
+    if(u===null||u===to)break;todo.delete(u);
+    for(const l of L){if(off.has(l.id)||l.a!==u&&l.b!==u)continue;const v=l.a===u?l.b:l.a;if(!todo.has(v))continue;if(!(v in d)||d[u]+l.c<d[v]){d[v]=d[u]+l.c;prev[v]=u}}}
+  if(!(to in d)||off.has(from)||off.has(to))return null;
+  const p=[to];while(p[0]!==from)p.unshift(prev[p[0]]);return p}
+function trace(s,[from,to,want]){
+  const p=route(s,from,to);if(!p)return{ok:!want,path:[],why:'none'};
+  const i=p.findIndex(n=>s.rules[n]&&!s.rules[n][from+'>'+to]);
+  return i<0?{ok:!!want,path:p,why:'arrives'}:{ok:!want,path:p.slice(0,i+1),why:'drop',at:p[i]}}
+const units=()=>[...L.map(l=>l.id),...Object.keys(N).filter(n=>!N[n][4])];
+function sweep(s){const t=performance.now(),all=units().filter(u=>!s.down.includes(u)),bad=[];
+  for(const u of all){const x={...s,down:[...s.down,u]};if(CHECKS.some(c=>!trace(x,c).ok&&trace(s,c).ok))bad.push(u)}
+  return{all:all.length,bad,ms:performance.now()-t}}
+
+/* ---------- state and panel ---------- */
+let S=start(),past=[],sel=0,marked=[];
+const same=()=>JSON.stringify(S)===JSON.stringify(start());
+const edit=f=>{past.push(JSON.stringify(S));f();marked=[];$('#res').replaceChildren();draw()};
+const toggle=id=>edit(()=>{const on=S.down.includes(id);S.down=on?S.down.filter(x=>x!==id):[...S.down,id];
+  if(!on){const i=CHECKS.findIndex(c=>!trace(S,c).ok);if(i>=0&&trace(S,CHECKS[sel]).ok)sel=i}});
+const tick='<svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">',YES=tick+'<path d="M5 11.5l4 4 8-9"/></svg>',NO=tick+'<path d="M6 6l10 10M16 6L6 16"/></svg>';
+function explain(c,t){const a=N[c[0]][3],b=N[c[1]][3];
+  if(t.why==='none')return c[2]?`No working path is left from ${a} to ${b}.`:`No working path is left, so nothing gets through.`;
+  if(t.why==='drop')return c[2]?`Traffic arrives at ${nm(t.at)} and is dropped. ${nm(t.at)} has no “${a} to ${b}” rule.`:`${nm(t.at)} blocks it, as it should.`;
+  const v=t.path.slice(1,-1).map(nm).join(', ');return c[2]?`Goes through ${v}.`:`Traffic gets all the way through ${v}. This should be blocked.`}
+function draw(){
+  const T=CHECKS.map(c=>trace(S,c)),good=T.filter(t=>t.ok).length;
+  $('#sum').textContent=`${good} of ${CHECKS.length} checks pass`;
+  const foc=document.activeElement?.closest?.('#checks li,#chg button,#cables button'),fi=foc&&[...foc.parentNode.children].indexOf(foc),fp=foc?.parentNode;
+  $('#checks').innerHTML=CHECKS.map((c,i)=>`<li><button aria-pressed="${i===sel}" class="${T[i].ok?'':'bad'}">${T[i].ok?YES:NO}<span>${c[3]}<span class="vh">${T[i].ok?', passes':', fails'}</span></span></button></li>`).join('');
+  $('#why').textContent=explain(CHECKS[sel],T[sel]);
+  const ch=S.down.map(id=>[`${nm(id)} is down`,()=>toggle(id)]),z=start().rules;
+  for(const f of ['fw1','fw2'])for(const [k,n] of FLOWS)if(S.rules[f][k]!==z[f][k])ch.push([`${nm(f)}: ${S.rules[f][k]?'allow':'block'} ${n}`,()=>rule(f,k)]);
+  $('#chg').replaceChildren(...ch.map(([t,f])=>{const b=document.createElement('button');b.textContent=t+' ×';b.setAttribute('aria-label','Remove change: '+t);b.onclick=f;return b}));
+  if(!ch.length)$('#chg').textContent='No changes yet. Click anything on the model.';
+  $('#undo').disabled=!past.length;$('#reset').disabled=same();
+  $('#rules tbody').querySelectorAll('.sw').forEach(b=>b.setAttribute('aria-checked',!!S.rules[b.dataset.f][b.dataset.k]));
+  $('#cables').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',S.down.includes(b.dataset.id)));
+  if(fp)fp.children[Math.min(fi,fp.children.length-1)]?.[fp.id==='checks'?'querySelector':'focus']?.('button')?.focus?.();
+  for(const id in tags)tags[id].classList.toggle('down',S.down.includes(id)),tags[id].setAttribute('aria-pressed',S.down.includes(id));
+  paintAll?.(T[sel])}
+const rule=(f,k)=>edit(()=>{S.rules[f][k]=S.rules[f][k]?0:1;const i=CHECKS.findIndex(c=>c[0]+'>'+c[1]===k);if(i>=0)sel=i});
+$('#rules tbody').innerHTML=FLOWS.map(([k,n])=>`<tr><th scope="row">${n}</th>${['fw1','fw2'].map(f=>`<td><button class="sw" role="switch" data-f="${f}" data-k="${k}" aria-label="${nm(f)} allows ${n}"></button></td>`).join('')}</tr>`).join('');
+$('#cables').innerHTML=L.map(l=>`<button data-id="${l.id}">${nm(l.id)}</button>`).join('');
+$('#rules').onclick=e=>{const b=e.target.closest('.sw');if(b)rule(b.dataset.f,b.dataset.k)};
+$('#cables').onclick=e=>{const b=e.target.closest('button');if(b)toggle(b.dataset.id)};
+$('#checks').onclick=e=>{const li=e.target.closest('li');if(li){sel=[...li.parentNode.children].indexOf(li);draw()}};
+$('#undo').onclick=()=>{S=JSON.parse(past.pop());marked=[];$('#res').replaceChildren();draw()};
+$('#reset').onclick=()=>edit(()=>{S=start();sel=0});
+function runSweep(){const r=sweep(S);marked=r.bad;const box=$('#res'),h=document.createElement('strong'),p=document.createElement('div'),row=document.createElement('div');
+  h.textContent=`${r.bad.length} of ${r.all} failures would break something`;
+  const well=CHECKS.every(c=>trace(S,c).ok),F=JSON.parse(JSON.stringify(S));F.rules.fw2['branch>app']=1;const n=r.bad.length-sweep(F).bad.length;
+  p.textContent=!r.bad.length?'Every check that passes now survives any single failure.':!well?'That’s on top of what is already failing now.':n>0?`${n} of these have a working backup path that a firewall blocks. Pick one to see it.`:S.rules.fw2['branch>app']?'The hidden outage is gone. The rest have no backup path, so they need new cables, not a new rule.':'Pick one to see what goes wrong.';
+  row.className='row';row.append(...r.bad.map(id=>{const b=document.createElement('button');b.textContent=nm(id);b.onclick=()=>toggle(id);return b}));box.replaceChildren(h,p,row);
+  $('#ms').textContent=`Testing all ${r.all} failures just took ${r.ms<1?'under 1':Math.round(r.ms)} ms in your browser.`;draw()}
+$('#sweep').onclick=runSweep;
+$('#fix').onclick=()=>{edit(()=>{S=start();S.rules.fw2['branch>app']=1;S.down=['wan1'];sel=0})};
+$('#copy').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText('krishchopda@gmail.com');b.textContent='Email copied'}catch{b.textContent='Select it below'}setTimeout(()=>b.textContent='Copy my email',2200)};
+
+/* ---------- labels, shared by the 3D and flat views ---------- */
+const stage=$('#stage'),view=$('#view'),tags={};let paintAll=null;
+for(const id in N){const b=document.createElement('button');b.className='tag'+(N[id][4]?'':' mid');b.textContent=N[id][3];b.title='Take down or bring back';b.onclick=()=>toggle(id);tags[id]=b}
+
+/* ---------- flat fallback ---------- */
+function flat(){
+  const X=x=>(x+11.5)/23*100,Z=z=>(z+8)/12*100;
+  stage.innerHTML='<svg id="flat" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>';
+  for(const id in tags){const t=tags[id];t.style.cssText=`left:${X(N[id][0])}%;top:${Z(N[id][1])}%;transform:translate(-50%,-50%);opacity:1;pointer-events:auto`;stage.append(t)}
+  paintAll=t=>{const on=new Set(t.path.slice(1).map((n,i)=>link(n,t.path[i]).id));
+    $('#flat').innerHTML=L.map(l=>{const d=S.down.includes(l.id);return`<line x1="${X(N[l.a][0])}" y1="${Z(N[l.a][1])}" x2="${X(N[l.b][0])}" y2="${Z(N[l.b][1])}" stroke="${d||marked.includes(l.id)?'#c81e12':on.has(l.id)?'#1238e8':'#17150f'}" stroke-width="${on.has(l.id)?6:3}" ${d?'stroke-dasharray="4 8"':''} vector-effect="non-scaling-stroke"/>`}).join('')}
+  view.style.display='none';$('#steps').style.marginTop=0;document.querySelectorAll('.step').forEach(s=>s.style.minHeight='auto');$('#steps').style.cssText+='display:grid;gap:16px;padding-block:64px'}
+
+/* ---------- 3D ---------- */
+function three(){
+  const T=THREE;if(T.ColorManagement)T.ColorManagement.legacyMode=false;const R=new T.WebGLRenderer({antialias:true,alpha:true});
+  R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.outputEncoding=T.sRGBEncoding;R.setPixelRatio(1);R.setScissorTest(true);
+  const scene=new T.Scene();scene.add(new T.HemisphereLight(0xffffff,0xffd76a,.72));
+  const sun=new T.DirectionalLight(0xffffff,.62);sun.position.set(-9,17,9);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.radius=3;sun.shadow.bias=-.0006;sun.shadow.normalBias=.03;
+  Object.assign(sun.shadow.camera,{left:-15,right:15,top:13,bottom:-13,near:1,far:44});scene.add(sun);
+  const floor=new T.Mesh(new T.PlaneGeometry(120,120),new T.ShadowMaterial({color:0x6b4300,opacity:.3}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+  const V=(x,y,z)=>new T.Vector3(x,y,z),lam=c=>new T.MeshLambertMaterial({color:c}),ink=lam(0x2a261c),grey=lam(0xd9d4c4),blueM=lam(0x1238e8);
+  const dev={},hits=[];
+  const kinds={
+    office(b){b([1.5,.9,1.3],0,.45);b([1.7,.12,1.5],0,.96,0,grey);for(const x of [-.45,0,.45])b([.26,.3,.04],x,.52,.66,ink)},
+    tower(b){b([1.3,2.3,1.3],0,1.15);b([.8,.3,.8],0,2.45,0,grey);for(let y=0;y<4;y++)for(const x of [-.36,0,.36])b([.2,.26,.04],x,.5+y*.48,.66,ink)},
+    phone(b){b([.72,.1,1.3],0,.42,0,null,[.9,0,0]);b([.6,.03,1.05],0,.49,.05,ink,[.9,0,0])},
+    router(b,c){c(.78,.42,0,.21);c(.5,.04,0,.44,0,ink);b([.62,.05,.1],0,.47,0,grey);b([.1,.05,.62],0,.47,0,grey)},
+    switch(b){b([1.7,.34,1],0,.17);b([1.7,.34,1],0,.55);for(const y of [.17,.55])for(let i=0;i<6;i++)b([.15,.13,.04],-.6+i*.24,y,.51,ink)},
+    wall(b){for(let r=0;r<4;r++)for(let i=0;i<3;i++)b([.62,.3,.5],0,.16+r*.33,-.66+i*.66+(r%2?.16:-.16),i%2^r%2?grey:null,[0,Math.PI/2,0])},
+    server(b){for(let i=0;i<4;i++){b([1.1,.38,1.1],0,.2+i*.43);b([.6,.07,.04],-.12,.2+i*.43,.56,ink);b([.1,.1,.04],.38,.2+i*.43,.56,blueM)}},
+    disk(b,c){for(let i=0;i<3;i++){c(.72,.42,0,.22+i*.48);c(.62,.06,0,.46+i*.48,0,ink)}},
+    cloud(b,c,s){s(.62,-.55,.72);s(.85,.1,1);s(.55,.78,.72);s(.5,.15,.6,.5)}};
+  for(const id in N){const g=new T.Group(),body=new T.Group(),mat=lam(0xfffdf6),[x,z,k]=N[id];
+    const add=(geo,px,py,pz,m,r)=>{const o=new T.Mesh(geo,m||mat);o.position.set(px,py,pz||0);if(r)o.rotation.set(...r);o.castShadow=o.receiveShadow=true;o.userData.id=id;body.add(o);hits.push(o)};
+    if(k==='wall')body.rotation.y=.62;kinds[k]((s,px,py,pz,m,r)=>add(new T.BoxGeometry(...s),px,py,pz,m,r),(r,h,px,py,pz,m)=>add(new T.CylinderGeometry(r,r,h,40),px,py,pz,m),(r,px,py,pz)=>add(new T.SphereGeometry(r,28,20),px,py,pz));
+    const pad=new T.Mesh(new T.RingGeometry(1.16,1.34,48),new T.MeshBasicMaterial({color:0xc81e12}));pad.rotation.x=-Math.PI/2;pad.position.y=.02;pad.visible=false;
+    g.position.set(x,0,z);g.add(body,pad);scene.add(g);dev[id]={g,body,mat,pad,tip:0,v:0,h:k==='tower'?2.9:k==='server'||k==='disk'||k==='cloud'?2:1.35}}
+  const cab={};
+  for(const l of L){const a=V(N[l.a][0],.24,N[l.a][1]),b=V(N[l.b][0],.24,N[l.b][1]),len=a.distanceTo(b),m=a.clone().lerp(b,.5);m.y=.5+len*.13;
+    const curve=new T.QuadraticBezierCurve3(a,m,b),mat=lam(0x2a261c),mk=(c,r)=>{const o=new T.Mesh(new T.TubeGeometry(c,24,r,10),mat);o.castShadow=true;scene.add(o);return o};
+    const up=mk(curve,.075),dir=b.clone().sub(a).normalize(),side=V(-dir.z,0,dir.x),cut=(p,s)=>mk(new T.CatmullRomCurve3([p.clone(),p.clone().addScaledVector(dir,s*len*.2).setY(.34),p.clone().addScaledVector(dir,s*len*.33).addScaledVector(side,.2).setY(.09),p.clone().addScaledVector(dir,s*len*.4).addScaledVector(side,.5).setY(.08)]),.075);
+    const broken=[cut(a,1),cut(b,-1)],hit=new T.Mesh(new T.TubeGeometry(curve,12,.3,6),new T.MeshBasicMaterial());hit.visible=false;hit.userData.id=l.id;scene.add(hit);hits.push(hit);
+    cab[l.id]={curve,mat,up,broken}}
+  const pack=(m)=>{const o=new T.Mesh(new T.BoxGeometry(.34,.34,.34),m);o.castShadow=true;scene.add(o);return o};
+  const flow=[...Array(5)].map(()=>pack(lam(0x1238e8))),hero=pack(lam(0x1238e8));hero.scale.setScalar(1.35);
+  const at=(path,u)=>{const n=path.length-1,i=Math.min(n-1,Math.floor(u)),l=link(path[i],path[i+1]),p=cab[l.id].curve.getPoint(l.a===path[i]?u-i:1-(u-i));p.y+=.22;return p};
+
+  const base=start(),lostS={...start(),down:['wan1']};let hover=null,inRide=false;
+  function paint(s,t,marks){const on=new Set(t.path.slice(1).map((n,i)=>link(n,t.path[i]).id)),bad=t.why==='drop'&&!t.ok;
+    for(const id in cab){const c=cab[id],d=s.down.includes(id);c.up.visible=!d;c.broken.forEach(o=>o.visible=d);c.mat.color.set(d||marks.includes(id)?0xc81e12:on.has(id)?0x1238e8:0x2a261c);if(id===hover&&!d)c.mat.color.set(0xffffff)}
+    for(const id in dev){const x=dev[id],d=s.down.includes(id);x.goal=d?1:0;x.mat.color.set(d?0xb9b1a0:id===hover?0xdfe5ff:0xfffdf6);x.pad.visible=marks.includes(id)||bad&&t.at===id;x.pad.material.color.set(inRide?0xffffff:0xc81e12)}}
+  let mainT=trace(S,CHECKS[0]);paintAll=t=>{mainT=t;wake()};
+
+  /* one renderer feeds two ordinary canvases */
+  const mk=el=>{const c=document.createElement('canvas');el.prepend(c);return{el,c,x:c.getContext('2d'),w:0,h:0,seen:false}},A=mk(stage),B=mk(view);
+  for(const id in tags)stage.append(tags[id]);
+  const camA=new T.PerspectiveCamera(24,1,1,140),camB=new T.PerspectiveCamera(38,1,.1,140),look=V(-.3,.2,-1.7);let pitch=.72,dist=36,yaw=0,yawV=0,want=0,lean=0,leanT=0;
+  function place(y,d){const e=pitch;camA.position.set(look.x+Math.sin(y)*Math.cos(e)*d,look.y+Math.sin(e)*d,look.z+Math.cos(y)*Math.cos(e)*d);camA.lookAt(look);camA.updateMatrixWorld();camA.updateProjectionMatrix()}
+  function size(){const q=Math.min(devicePixelRatio||1,innerWidth<700?1.75:2);let W=1,H=1;
+    for(const v of [A,B]){const r=v.el.getBoundingClientRect();v.cw=r.width;v.ch=r.height;v.w=v.c.width=Math.max(1,Math.round(r.width*q));v.h=v.c.height=Math.max(1,Math.round(r.height*q));W=Math.max(W,v.w);H=Math.max(H,v.h)}
+    R.setSize(W,H,false);camA.aspect=A.w/A.h;camB.aspect=B.w/B.h;
+    const narrow=A.cw<600;pitch=narrow?1.12:.72;look.set(-.3,.2,-1.7);dist=30;for(let k=0;k<6;k++){let m=0;for(const y of [-.22,0,.22]){place(y,dist);for(const id in N)for(const s of [-1,1]){const p=V(N[id][0]+s*(narrow?.9:1.3),s>0?dev[id].h:0,N[id][1]).project(camA);m=Math.max(m,Math.abs(p.x)/.98,Math.abs(p.y)/.93)}}dist*=m}
+    wake()}
+  function blit(v,cam){const H=R.domElement.height;R.setViewport(0,0,v.w,v.h);R.setScissor(0,0,v.w,v.h);R.render(scene,cam);v.x.clearRect(0,0,v.w,v.h);v.x.drawImage(R.domElement,0,H-v.h,v.w,v.h,0,0,v.w,v.h)}
+
+  /* scroll ride */
+  const legs=[['branch','edge'],['edge','wan1','core1'],['core1','fw1'],['fw1','leaf1','app'],null,['edge','wan2','core2','fw2']],ease=t=>t*t*(3-2*t);
+  const steps=[...document.querySelectorAll('.step')],camP=V(0,0,0),camL=V(0,0,0);let first=true;
+  function ride(dt){const r=$('#ride').getBoundingClientRect(),h=B.ch||1,f=Math.max(0,Math.min(5.999,(-r.top)/((r.height-h)/6))),i=Math.floor(f),u=ease(Math.max(0,Math.min(1,(f-i-.12)/.76)));
+    const lost=f>4.35;let p;if(legs[i])p=at(legs[i],u*(legs[i].length-1));else{p=at(['leaf1','app'],1).lerp(at(['branch','edge'],1),u);p.y+=Math.sin(u*Math.PI)*3}
+    const drop=i===5&&u>.985;$('#ride').classList.toggle('lost',drop);
+    hero.visible=true;hero.position.copy(p);if(drop){hero.position.x-=1.15;hero.position.y=.24}hero.material.color.set(drop?0x17150f:0x1238e8);hero.rotation.set(0,drop?.5:0,drop?.25:0);flow.forEach(o=>o.visible=false);
+    const s=lost?lostS:base;inRide=true;paint(s,{...trace(s,CHECKS[0]),ok:lost?drop===false:true},[]);inRide=false;
+    const wide=B.cw>800,k=wide?1:1.35,to=V(p.x-2.6*k,p.y+3.5*k,p.z+6.2*k),lk=V(p.x+.9,.5,p.z-.5),m=first||still.matches?1:1-Math.exp(-dt*7);camP.lerp(to,m);camL.lerp(lk,m);first=false;
+    camB.position.copy(camP);camB.lookAt(camL);camB.setViewOffset(B.w,B.h,wide?-B.w*.15:0,wide?0:B.h*.2,B.w,B.h);return camP.distanceTo(to)>.004}
+
+  let last=0,raf=0,clock=0;const w=V(0,0,0);
+  function tips(dt,instant){let mv=false;for(const id in dev){const x=dev[id];if(instant||still.matches){x.tip=x.goal;x.v=0}else{x.v+=((x.goal-x.tip)*170-x.v*15)*dt;x.tip+=x.v*dt;if(Math.abs(x.v)>.002||Math.abs(x.goal-x.tip)>.002)mv=true}x.body.rotation.z=-x.tip*1.25;x.body.position.y=Math.max(0,x.tip)*.42;x.body.position.x=x.tip*.2}return mv}
+  function frame(now){raf=0;const dt=Math.min(.04,(now-last)/1000||.016);last=now;let more=false;
+    if(A.seen){paint(S,mainT,marked);more=tips(dt)||more;hero.visible=false;
+      yawV+=((want-yaw)*60-yawV*14)*dt;yaw+=yawV*dt;lean+=(leanT-lean)*(1-Math.exp(-dt*5));if(still.matches){yaw=want;lean=0}
+      place(yaw+lean,dist);camA.updateMatrixWorld();clock+=dt;
+      const n=mainT.path.length-1;flow.forEach((o,i)=>{o.visible=n>0;if(n<1)return;const u=((still.matches?0:clock*.16)+i/flow.length)%1*n;o.position.copy(at(mainT.path,Math.min(u,n-.001)));const e=Math.min(1,u*4,(n-u)*(mainT.why==='drop'?3:4));o.scale.setScalar(Math.max(.05,e));o.material.color.set(mainT.why==='drop'&&!mainT.ok&&n-u<.5?0xc81e12:0x1238e8)});
+      blit(A,camA);
+      for(const id in tags){w.set(N[id][0],dev[id].h+(S.down.includes(id)?-.2:.3),N[id][1]).project(camA);const t=tags[id],hw=t.offsetWidth/2;const x=Math.max(hw,Math.min(A.cw-hw,(w.x+1)/2*A.cw));t.style.transform=`translate(${(x-hw).toFixed(1)}px,${((1-w.y)/2*A.ch-t.offsetHeight).toFixed(1)}px)`}
+      if(!still.matches)more=true}
+    if(B.seen){const keep=dev.wan1.tip;const mv=ride(dt);const saved={};if(A.seen){for(const id in dev){saved[id]=[dev[id].tip,dev[id].v]}tips(0,true)}else more=tips(dt)||more;blit(B,camB);if(A.seen)for(const id in saved)[dev[id].tip,dev[id].v]=saved[id];more=mv||more}
+    if(more&&!document.hidden)wake()}
+  function wake(){if(!raf&&(A.seen||B.seen))raf=requestAnimationFrame(frame)}
+  const io=new IntersectionObserver(es=>{for(const e of es)(e.target===stage?A:B).seen=e.isIntersecting;wake()});io.observe(stage);io.observe(view);
+  const ro=new ResizeObserver(size);ro.observe(stage);ro.observe(view);
+  addEventListener('scroll',wake,{passive:true});document.addEventListener('visibilitychange',wake);still.addEventListener('change',wake);
+
+  /* pointer: click takes down, drag turns, moving leans */
+  const ray=new T.Raycaster(),pt=new T.Vector2();let grab=null;
+  const pick=e=>{const r=stage.getBoundingClientRect();pt.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);place(yaw+lean,dist);ray.setFromCamera(pt,camA);const q=ray.intersectObjects(hits,false);return(q.find(h=>!h.object.userData.id.includes('~'))||q[0])?.object.userData.id||null};
+  const onCanvas=e=>!e.target.closest('.tag');
+  stage.addEventListener('pointerdown',e=>{if(e.button||!onCanvas(e))return;grab={x:e.clientX,y:e.clientY,w:want,m:false};stage.setPointerCapture(e.pointerId)});
+  stage.addEventListener('pointermove',e=>{if(grab){const d=e.clientX-grab.x;if(Math.hypot(d,e.clientY-grab.y)>6)grab.m=true;if(grab.m){want=Math.max(-.75,Math.min(.75,grab.w-d*.005));stage.classList.add('drag')}}
+    else if(e.pointerType==='mouse'){const r=stage.getBoundingClientRect();leanT=-((e.clientX-r.left)/r.width-.5)*.16;hover=onCanvas(e)?pick(e):null;stage.classList.toggle('hit',!!hover)}wake()});
+  stage.addEventListener('pointerup',e=>{if(grab&&!grab.m){const id=pick(e);if(id)toggle(id)}grab=null;stage.classList.remove('drag')});
+  stage.addEventListener('pointercancel',()=>{grab=null;stage.classList.remove('drag')});
+  stage.addEventListener('pointerleave',()=>{hover=null;leanT=0;wake()});
+  size()}
+
+let gl=false;try{const c=document.createElement('canvas');gl=!!window.THREE&&!!(c.getContext('webgl2')||c.getContext('webgl'))}catch{}
+if(gl&&!location.hash.includes('flat')){try{three()}catch(e){console.warn(e);flat()}}else flat();
+draw();
+window.__net={trace,sweep,start,CHECKS};
+}
+</script>
+</body></html>
